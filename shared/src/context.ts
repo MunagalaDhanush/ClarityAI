@@ -14,6 +14,8 @@ export function facts(p: Work): string[] {
   const work = p.items.filter((i) => i.kind === 'requirement' && i.status === 'accepted');
   const waiting = p.items.filter((i) => i.status === 'review');
   const list = (kind: string, name: string) => open(p, kind).map((i) => `${name}: ${i.title}${i.who ? `. Owner: ${i.who}` : ''}${i.due ? `. Due: ${i.due}` : ''}.`);
+  /** One sentence with the whole list, so an answer about all of them leaves nobody out. */
+  const every = (kind: string, name: string) => { const all = open(p, kind); return all.length > 1 ? [`All ${all.length} ${name}: ${all.map((i) => [i.who, i.title.replace(/\?$/, ''), i.due && `due ${i.due}`].filter(Boolean).join(', ')).join('; ')}.`] : []; };
   return [
     `This release takes ${weeksText(now.weeks)} of ${p.limits.weeks} and costs $${now.cost}k of $${p.limits.budget}k. ${now.problems.length ? 'It does not fit its limits.' : 'It fits the budget, the deadline and the rules.'}`,
     `${now.rules.met} of ${now.rules.total} rules are covered.`,
@@ -28,6 +30,7 @@ export function facts(p: Work): string[] {
     }),
     ...work.filter((i) => i.release !== 'now').slice(0, 8).map((i) => `Bringing “${i.title}” into this release would mean: ${effect(p.items, p.limits, i.id, 'now', p.late).text}`),
     waiting.length ? `Waiting for review: ${waiting.map((i) => i.title).join('; ')}.` : 'No findings are waiting for review.',
+    ...every('action', 'open to-dos'), ...every('question', 'open questions'), ...every('risk', 'risks'),
     ...list('action', 'To-do'), ...list('question', 'Open question'), ...list('risk', 'Risk'),
     ...p.items.filter((i) => i.kind === 'decision' && i.status === 'accepted').map((i) => `Decision: ${i.title}.`),
     ...Object.entries(p.terms).map(([t, m]) => `Term: ${t} means ${m}.`),

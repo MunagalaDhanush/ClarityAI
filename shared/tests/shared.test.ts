@@ -111,3 +111,7 @@ test('every page has questions, and the facts match the engine', () => {
   assert.ok(questionsFor(null, 'home').length >= 3);
   assert.equal(new Set(HELP.map((h) => h.id)).size, HELP.length);
 });
+test('the list of open promises names everyone', () => {
+  const p = projects[0], all = facts({ ...p, late: {} }).find((f) => f.startsWith('All') && f.includes('to-dos'))!;
+  for (const i of p.items.filter((x) => x.kind === 'action')) assert.ok(all.includes(i.title) && all.includes(i.who), i.title);
+});

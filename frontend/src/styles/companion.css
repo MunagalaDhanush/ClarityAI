@@ -75,3 +75,5 @@
 }
 @media (max-height: 620px) { .agent { display: none; } }
 @media (max-width: 860px) { .footer-line { padding-bottom: 72px; } }
+/* Room for the Ask button, so it never covers the last line. */
+@media (min-width: 861px) { .shell:not([data-talking='true']) .footer-line { margin-right: 144px; } .footer { padding-bottom: 48px; } }

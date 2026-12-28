@@ -88,6 +88,7 @@ export function Companion({ project, page, health, first, onPage, onSuggest, onL
                 </div>
               );
             })}
+            {!!e.answer?.statements.length && !!e.answer.removed && <p className="meta">This may be incomplete. {e.answer.removed === 1 ? 'One statement was' : `${e.answer.removed} statements were`} left out because the source did not match.</p>}
             {e.answer && !e.answer.statements.length && <p>Nothing in the project or the help answers this. Try other words.</p>}
             {e.answer && e.answer.action !== 'none' && e.answer.action !== page && project && <Button label={PLACES[e.answer.action]} size="sm" onClick={() => (e.answer!.action === 'suggest' ? onSuggest() : onPage(e.answer!.action as Page))} />}
           </div>
