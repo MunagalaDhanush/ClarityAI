@@ -1,5 +1,6 @@
 # ClarityAI
 
+https://clarityai-meetings.vercel.app/
 ClarityAI helps business analysts get from a meeting to a plan. Add a transcript, check what was found, and drag the work into releases. Before you drop a card, you see what the move does to cost, time and rules.
 
 ![Overview of a project, with the next step, the state of the release and a diagram of where every finding went](docs/images/overview.png)
