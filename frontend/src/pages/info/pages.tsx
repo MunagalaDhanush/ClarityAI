@@ -27,7 +27,7 @@ export const INFO: Record<InfoId, { name: string; dated?: true; body: ReactNode 
     <h2>Without AI</h2>
     <p>It looks for signal phrases such as “we need” and “I’ll send”. In two test meetings that were not written around those phrases, it found 9 of 22 expected items. It made 19 suggestions, and 9 of them did not match.</p>
     <h2>With AI</h2>
-    <p>AI is optional. Its quality has not been measured yet. Every AI finding must include a quote, and one without a real quote is removed. A real quote shows that the words were said. It does not prove that they were understood.</p>
+    <p>AI is optional. On the same two meetings, Google’s gemini-3.5-flash-lite found 17 of the 22 items. It made 21 suggestions, and 4 of them did not match. That is one run on two fictional meetings, so expect other results on yours. Every AI finding must include a quote, and one without a real quote is removed. A real quote shows that the words were said. It does not prove that they were understood.</p>
   </> },
   accessibility: { name: 'Accessibility', body: <>
     <p>ClarityAI should work for everyone who plans work with other people.</p>

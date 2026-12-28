@@ -6,11 +6,13 @@
 | --- | --- | --- | --- |
 | Signal phrases | Six sample meetings | 64 of 66 | 9 |
 | Signal phrases | Two onboarding meetings | **9 of 22** | 9, plus 1 repeat |
-| AI | None yet | Not measured | Not measured |
+| AI, gemini-3.5-flash-lite | Two onboarding meetings | **17 of 22** | 4 |
 
 The first row looks good because the sample meetings and the phrases were written together. The second row is the fairer one. Those conversations were written the way people talk, without looking at the phrases. Neither is a test on real meetings.
 
-The tests fail if the numbers for signal phrases stop being true.
+The AI row is one run on December 28, 2026, on the live site. The key was not shown to the model. Two fictional meetings are a small test, and another run can give another number. Three of the four other suggestions were real statements that the key does not list. The fourth was a decision that was filed as a requirement. The AI missed that forms and safety videos must be in Spanish, that someone must assign each buddy, and that HR owns the system.
+
+The tests in the repository fail if the numbers for signal phrases stop being true.
 
 ## Measure it yourself
 
