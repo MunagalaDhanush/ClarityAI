@@ -10,7 +10,7 @@ const terms = z.record(z.string().max(60), z.string().max(300));
 const findingsBody = z.object({ lines: z.array(line).min(1).max(1_500), terms: terms.default({}) });
 const meetings = z.array(z.object({ title: z.string().max(200), date: z.string().max(20), lines: z.array(line).max(1_500) })).max(60);
 const assistBody = z.object({
-  question: z.string().trim().min(2).max(500), page: z.string().max(20).default(''), facts: z.array(z.string().max(600)).max(220).default([]), meetings: meetings.default([]),
+  question: z.string().trim().min(2).max(500), page: z.string().max(20).default(''), facts: z.array(z.string().max(4_000)).max(220).default([]), meetings: meetings.default([]),
   history: z.array(z.object({ question: z.string().max(500), answer: z.string().max(2_000) })).max(6).default([]),
 });
 const prioritizeBody = z.object({

@@ -1,12 +1,19 @@
 import { cost, effect, fixes, plan, round, weeksText } from './plan.js';
 import { unknown } from './read.js';
 import { HELP } from './help.js';
-import type { PageName, Project } from './types.js';
+import type { Item, PageName, Project } from './types.js';
 
 type Work = Project & { late: Record<string, number> };
 const RELEASE = { now: 'this release', next: 'the next release', later: 'later' };
 const SIZE = { S: 'small', M: 'medium', L: 'large', XL: 'huge' };
 const open = (p: Project, kind: string) => p.items.filter((i) => i.kind === kind && i.status === 'accepted' && !i.done);
+
+/** A whole list, one entry on each line. The companion shows it as it is, because a model may leave someone out. */
+const listOf = (all: Item[], name: string) => [`All ${name}, ${all.length} in total:`, ...all.slice(0, 40).map((i) => `- ${[i.who && `${i.who}:`, i.title].filter(Boolean).join(' ').slice(0, 85)}${i.due ? `, due ${i.due}` : ''}`), ...(all.length > 40 ? [`- and ${all.length - 40} more on the To do page`] : [])].join('\n');
+export const isList = (fact: string) => /^All .+, \d+ in total:\n/.test(fact);
+export const OWED = 'Who still owes something, and by when?';
+/** Everyone who owes something. Read from the project, so it needs no AI. */
+export const owed = (p: Project) => listOf(open(p, 'action'), 'open to-dos');
 
 /** The state of a project in short sentences. The planning engine works out every number, so the AI only has to read them. */
 export function facts(p: Work): string[] {
@@ -14,8 +21,7 @@ export function facts(p: Work): string[] {
   const work = p.items.filter((i) => i.kind === 'requirement' && i.status === 'accepted');
   const waiting = p.items.filter((i) => i.status === 'review');
   const list = (kind: string, name: string) => open(p, kind).map((i) => `${name}: ${i.title}${i.who ? `. Owner: ${i.who}` : ''}${i.due ? `. Due: ${i.due}` : ''}.`);
-  /** One sentence with the whole list, so an answer about all of them leaves nobody out. */
-  const every = (kind: string, name: string) => { const all = open(p, kind); return all.length > 1 ? [`All ${all.length} ${name}: ${all.map((i) => [i.who, i.title.replace(/\?$/, ''), i.due && `due ${i.due}`].filter(Boolean).join(', ')).join('; ')}.`] : []; };
+  const every = (kind: string, name: string) => { const all = open(p, kind); return all.length ? [listOf(all, name)] : []; };
   return [
     `This release takes ${weeksText(now.weeks)} of ${p.limits.weeks} and costs $${now.cost}k of $${p.limits.budget}k. ${now.problems.length ? 'It does not fit its limits.' : 'It fits the budget, the deadline and the rules.'}`,
     `${now.rules.met} of ${now.rules.total} rules are covered.`,
@@ -34,7 +40,7 @@ export function facts(p: Work): string[] {
     ...list('action', 'To-do'), ...list('question', 'Open question'), ...list('risk', 'Risk'),
     ...p.items.filter((i) => i.kind === 'decision' && i.status === 'accepted').map((i) => `Decision: ${i.title}.`),
     ...Object.entries(p.terms).map(([t, m]) => `Term: ${t} means ${m}.`),
-  ].map((f) => f.replace(/([?.])\.$/, '$1').slice(0, 600)).slice(0, 220);
+  ].map((f) => f.replace(/([?.])\.$/, '$1').slice(0, isList(f) ? 4_000 : 600)).slice(0, 220);
 }
 
 /** Questions worth asking on this page, for this project, now. Each one can be answered from the project or the help. */
@@ -51,7 +57,7 @@ export function questionsFor(p: Work | null, page: PageName): string[] {
     meetings: [`What was decided in “${last.title}”?`, terms[0] && `What do people mean by ${terms[0]}?`, p.meetings.length > 1 && 'What changed between the meetings?', 'Who asked for what?'],
     review: [waiting.length > 0 && 'Which findings should I check first?', waiting[0] && `Why was “${waiting[0].title}” suggested?`],
     plan: [now.problems.length > 0 && 'What is the best way to fix this release?', slow && `What happens if “${slow.title}” takes 2 weeks longer?`, outside && `Can “${outside.title}” go into this release?`, now.rules.total > 0 && 'Which rules does this release cover?'],
-    todo: [open(p, 'action').length > 0 && 'Who still owes something, and by when?', question && `What was said about “${question.title}”?`, risk && `How serious is “${risk.title}”?`],
+    todo: [open(p, 'action').length > 0 && OWED, question && `What was said about “${question.title}”?`, risk && `How serious is “${risk.title}”?`],
   };
   return [...new Set([...(lists[page] ?? []).filter((q): q is string => !!q), ...help])].slice(0, 4);
 }

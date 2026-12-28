@@ -1,12 +1,13 @@
-import { facts } from '@clarityai/shared/context';
+import { facts, OWED, owed } from '@clarityai/shared/context';
 import { HELP } from '@clarityai/shared/help';
 import { keywordSearch, turnsOf, type Turn } from '@clarityai/shared/search';
 import type { Work } from '../hooks/useWork';
 import type { Assistance, Statement } from './api';
 
-/** A help question has a ready answer, so it needs no AI and no waiting. */
-export function readyAnswer(question: string): Assistance | null {
+/** Help questions and the list of open promises have a ready answer, so it needs no AI and no waiting. */
+export function readyAnswer(question: string, project: Work | null): Assistance | null {
   const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
+  if (project && plain(question) === plain(OWED) && project.items.some((i) => i.kind === 'action' && i.status === 'accepted' && !i.done)) return { statements: [{ text: owed(project), kind: 'plan', id: '', quote: '' }], action: 'todo', next: [] };
   const h = HELP.find((x) => plain(x.question) === plain(question));
   return h ? { statements: [{ text: h.answer, kind: 'help', id: h.id, quote: '' }], action: 'none', next: [] } : null;
 }

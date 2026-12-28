@@ -49,6 +49,11 @@ test('the companion keeps only statements with a real quote and known numbers', 
     { text: 'On Wednesday.', kind: 'said', id: '0-2', quote: 'Wednesday it is' }, { text: 'It takes 9 weeks.', kind: 'plan', id: '', quote: 'takes 9 weeks' },
   ] });
 });
+test('a list is shown whole, whatever the model says about it', async () => {
+  const list = 'All open to-dos, 2 in total:\n- Ana: Call Bo, due Friday\n- Bo: Send the list';
+  const { body } = await post(using(says({ action: 'none', next: [], statements: [{ text: 'Only Ana owes something.', source: 1, quote: 'made up' }, { text: 'And Bo.', source: 1, quote: 'x' }] })), '/api/assist', { question: 'Who owes what?', facts: [list] });
+  assert.deepEqual([body.statements, body.removed], [[{ text: list, kind: 'plan', id: '', quote: '' }], 0]);
+});
 test('the companion also helps when there is no project', async () => {
   const { status, body } = await post(using(says({ action: 'none', next: [], statements: [{ text: 'Open a sample.', source: 1, quote: 'Open a sample project' }] })), '/api/assist', { question: 'How do I start?' });
   assert.equal(status, 200);

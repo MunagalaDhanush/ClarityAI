@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { apply, arrange, judgeByWords } from '../src/arrange.js';
-import { facts, questionsFor } from '../src/context.js';
+import { facts, isList, owed, questionsFor } from '../src/context.js';
 import { HELP } from '../src/help.js';
 import { samples } from '../src/samples/index.js';
 import { after, effect, EFFORT, fixes, move, plan } from '../src/plan.js';
@@ -112,6 +112,9 @@ test('every page has questions, and the facts match the engine', () => {
   assert.equal(new Set(HELP.map((h) => h.id)).size, HELP.length);
 });
 test('the list of open promises names everyone', () => {
-  const p = projects[0], all = facts({ ...p, late: {} }).find((f) => f.startsWith('All') && f.includes('to-dos'))!;
+  const p = projects[0], all = owed(p);
+  assert.ok(isList(all) && facts({ ...p, late: {} }).includes(all));
   for (const i of p.items.filter((x) => x.kind === 'action')) assert.ok(all.includes(i.title) && all.includes(i.who), i.title);
+  const many = { ...p, items: Array.from({ length: 50 }, (_, n) => ({ ...p.items.find((x) => x.kind === 'action')!, id: `t${n}`, title: `Task ${n}` })) };
+  assert.ok(owed(many).endsWith('and 10 more on the To do page') && owed(many).length <= 4_000);
 });

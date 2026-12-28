@@ -51,7 +51,7 @@ export function Companion({ project, page, health, first, onPage, onSuggest, onL
     setText('');
     const finish = (entry: Partial<Entry>) => { setLog((l) => [...l.slice(0, -1), { question, ...entry }]); setTalking(true); box.current?.focus({ preventScroll: true }); };
     setLog((l) => [...l, { question }]);
-    const ready = readyAnswer(question);
+    const ready = readyAnswer(question, project);
     if (ready) return finish({ answer: ready });
     if (!health.ai) return finish({ answer: searchAnswer(question, project), note: 'AI is not available here, so this is the closest match.' });
     setBusy(true);
