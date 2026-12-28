@@ -11,6 +11,8 @@ import { day } from '../lib/names';
 import type { Focus } from '../pages/Meetings';
 
 const Figure = lazy(() => import('../vendor/particle-agent/ParticleAgent').then((m) => ({ default: m.ParticleAgent })));
+/** Some browsers cannot draw the figure. The companion then works without it. */
+const DRAWS = (() => { try { const gl = document.createElement('canvas').getContext('webgl'); gl?.getExtension('WEBGL_lose_context')?.loseContext(); return !!gl; } catch { return false; } })();
 type Entry = { question: string; answer?: Assistance; note?: string };
 const PLACES: Record<Assistance['action'], string> = { none: '', overview: 'Open the overview', meetings: 'Open the meetings', review: 'Open the review', plan: 'Open the plan', todo: 'Open the to-dos', add: 'Add a meeting', suggest: 'Suggest a plan' };
 
@@ -56,7 +58,7 @@ export function Companion({ project, page, health, first, onPage, onSuggest, onL
     try {
       const history = log.filter((e) => e.answer?.statements.length).slice(-3).map((e) => ({ question: e.question, answer: e.answer!.statements.map((s) => s.text || s.quote).join(' ').slice(0, 2_000) }));
       const answer = await assist({ question, page, facts: project ? facts(project) : [], meetings: project?.meetings ?? [], history });
-      finish(answer.statements.length ? { answer } : { answer: searchAnswer(question, project), note: 'I could not find a sure answer. This is the closest match.' });
+      finish({ answer });
     } catch (e) {
       finish({ answer: searchAnswer(question, project), note: `${e instanceof Error ? e.message : 'The AI did not answer.'} This is the closest match without AI.` });
     } finally { setBusy(false); }
@@ -67,7 +69,7 @@ export function Companion({ project, page, health, first, onPage, onSuggest, onL
   return (
     <aside className="companion" role="dialog" aria-label="Companion" onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
       <header>
-        <div className="agent" aria-hidden="true"><Suspense fallback={null}><Figure state={state} className="agent-root" /></Suspense></div>
+        {DRAWS && <div className="agent" aria-hidden="true"><Suspense fallback={null}><Figure state={state} className="agent-root" /></Suspense></div>}
         <div className="companion-top"><h2>Companion</h2><span className="companion-tools">{log.length > 0 && <button type="button" className="link" disabled={busy} onClick={() => setLog([])}>Start again</button>}<button type="button" className="link" onClick={onClose}>Close</button></span></div>
       </header>
       <div className="chat" role="log" aria-live="polite" tabIndex={0} aria-label="Conversation">
@@ -87,7 +89,7 @@ export function Companion({ project, page, health, first, onPage, onSuggest, onL
               );
             })}
             {e.answer && !e.answer.statements.length && <p>Nothing in the project or the help answers this. Try other words.</p>}
-            {e.answer && e.answer.action !== 'none' && project && <Button label={PLACES[e.answer.action]} size="sm" onClick={() => (e.answer!.action === 'suggest' ? onSuggest() : onPage(e.answer!.action as Page))} />}
+            {e.answer && e.answer.action !== 'none' && e.answer.action !== page && project && <Button label={PLACES[e.answer.action]} size="sm" onClick={() => (e.answer!.action === 'suggest' ? onSuggest() : onPage(e.answer!.action as Page))} />}
           </div>
         ))}
         {busy && <p className="meta" role="status">Reading the meetings and the plan</p>}

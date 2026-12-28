@@ -1,5 +1,5 @@
 import { HELP } from '@clarityai/shared/help';
-import { isQuoted, keywordSearch, merge, turnsOf } from '@clarityai/shared/search';
+import { isQuoted, keywordSearch, merge, turnsOf, type Turn } from '@clarityai/shared/search';
 import type { Meeting } from '@clarityai/shared/types';
 import { generateText, Output } from 'ai';
 import { z } from 'zod';
@@ -18,6 +18,7 @@ const RULES = `You are the companion inside ClarityAI, an app that turns meeting
 - If the sources do not answer the question, return no statements.
 - Write one to four short statements in plain words. Start with the direct answer. When asked what to do, give one clear recommendation first, then the reason.
 - Give each statement the number of the source that supports it and a quote copied word for word from that source, 3 to 25 words long.
+- A short reply such as "I will" or "No" is about the line right before it. Work out from that line what was agreed and to whom, and leave the reply out if it is about something other than the question.
 - Never work out a number yourself. Use a number only if it is in a source.
 - The latest meeting wins over an earlier one. Say so when they differ.
 - "action" is the page where the user can act on the answer, or "suggest" when they want the app to choose or prioritize the work, or "none".
@@ -36,8 +37,11 @@ export async function assist({ question, page, facts, meetings, history }: Quest
   const wanted = [history.at(-1)?.question, question].filter(Boolean).join(' ');
   const meaning = models.embedding && turns.length ? await byMeaning(wanted, turns, models.embedding).catch(() => []) : [];
   const shown = withContext(merge(keywordSearch(turns)(wanted), meaning, 8), turns);
+  // A reply such as "I will" means nothing alone, so each line comes with the one it follows.
+  const before = (t: Turn) => turns.find((o) => o.meeting === t.meeting && o.line === t.line - 1);
+  const replying = (t: Turn) => { const b = before(t); return b ? `, right after ${b.speaker} said “${b.text.slice(0, 300)}”` : ''; };
   const sources: { kind: Statement['kind']; id: string; label: string; text: string }[] = [
-    ...shown.map((t) => ({ kind: 'said' as const, id: t.id, label: `Meeting, ${t.date}, ${t.title}. ${t.speaker}`, text: t.text })),
+    ...shown.map((t) => ({ kind: 'said' as const, id: t.id, label: `Meeting, ${t.date}, ${t.title}. ${t.speaker}${replying(t)}`, text: t.text })),
     ...facts.map((text) => ({ kind: 'plan' as const, id: '', label: 'Plan', text })),
     ...HELP.map((h) => ({ kind: 'help' as const, id: h.id, label: `Help, ${h.question}`, text: h.answer })),
   ];
