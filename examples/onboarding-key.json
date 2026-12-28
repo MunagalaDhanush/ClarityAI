@@ -1,0 +1,28 @@
+{
+  "about": "Expected items for the two onboarding meetings. A line list means either line is right.",
+  "meetings": ["onboarding-1-kickoff.vtt", "onboarding-2-budget.txt"],
+  "expected": [
+    {"meeting": 0, "lines": [4], "kind": "requirement"},
+    {"meeting": 0, "lines": [5], "kind": "requirement"},
+    {"meeting": 0, "lines": [8], "kind": "requirement"},
+    {"meeting": 0, "lines": [9], "kind": "requirement"},
+    {"meeting": 0, "lines": [10], "kind": "requirement"},
+    {"meeting": 0, "lines": [11], "kind": "requirement"},
+    {"meeting": 0, "lines": [14], "kind": "requirement"},
+    {"meeting": 0, "lines": [15], "kind": "requirement"},
+    {"meeting": 0, "lines": [19], "kind": "requirement"},
+    {"meeting": 0, "lines": [16], "kind": "decision"},
+    {"meeting": 0, "lines": [18], "kind": "decision"},
+    {"meeting": 0, "lines": [13], "kind": "action"},
+    {"meeting": 0, "lines": [20, 21], "kind": "action"},
+    {"meeting": 1, "lines": [7], "kind": "decision"},
+    {"meeting": 1, "lines": [11], "kind": "decision"},
+    {"meeting": 1, "lines": [15], "kind": "decision"},
+    {"meeting": 1, "lines": [17], "kind": "decision"},
+    {"meeting": 1, "lines": [18, 19], "kind": "requirement"},
+    {"meeting": 1, "lines": [9], "kind": "action"},
+    {"meeting": 1, "lines": [17], "kind": "action"},
+    {"meeting": 1, "lines": [8], "kind": "risk"},
+    {"meeting": 1, "lines": [12], "kind": "risk"}
+  ]
+}

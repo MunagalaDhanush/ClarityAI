@@ -1,0 +1,13 @@
+{
+  "name": "@clarityai/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./samples": "./src/samples/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "test": "tsx --test tests/*.test.ts"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "clarityai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Turns meeting transcripts into a reviewed plan",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w frontend",
+    "start": "npm start -w backend",
+    "test": "npm test -w shared && npm test -w backend",
+    "typecheck": "tsc -p shared && tsc -p backend && tsc -p frontend",
+    "evaluate": "npm run evaluate -w backend --",
+    "build:single": "npm run build:single -w frontend",
+    "notices": "node scripts/notices.mjs",
+    "build:vercel": "npm run build && node scripts/vercel.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "typescript": "7.1.2",
+    "@types/node": "26.6.12",
+    "tsx": "4.23.16",
+    "esbuild": "0.28.2"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "Dhanush Munagala"
+}

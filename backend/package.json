@@ -1,0 +1,20 @@
+{
+  "name": "@clarityai/backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "evaluate": "tsx scripts/evaluate.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/google": "^4.0.149",
+    "@ai-sdk/groq": "^4.0.102",
+    "@clarityai/shared": "*",
+    "ai": "7.1.21",
+    "tsx": "4.23.16",
+    "zod": "4.6.7"
+  }
+}
