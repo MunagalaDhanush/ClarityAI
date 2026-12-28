@@ -2,8 +2,8 @@ import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { after } from '@clarityai/shared/plan';
-import type { Item, Release, Team } from '@clarityai/shared/types';
-import { RELEASES } from '../../lib/names';
+import type { Item, Priority, Release, Team } from '@clarityai/shared/types';
+import { PRIORITIES, RELEASES } from '../../lib/names';
 
 /** Team, rule and what has to be finished first. Work that already waits for this item is not offered, so no loop can form. */
 export function Details({ item, work, onEdit }: { item: Item; work: Item[]; onEdit(patch: Partial<Item>): void }) {
@@ -12,6 +12,7 @@ export function Details({ item, work, onEdit }: { item: Item; work: Item[]; onEd
   return (
     <div className="details">
       <Selector label="Team" size="sm" value={item.team} onChange={(team: string) => onEdit({ team: team as Team })} options={['Technology', 'Compliance', 'Operations']} />
+      <Selector label="Importance" size="sm" value={item.priority ?? ''} placeholder="Not set" onChange={(priority: string) => onEdit({ priority: priority as Priority })} options={(Object.keys(PRIORITIES) as Priority[]).map((p) => ({ value: p, label: PRIORITIES[p] }))} />
       <TextInput label="Rule it covers" size="sm" value={item.rule} onChange={(rule) => onEdit({ rule })} placeholder="None" />
       <div className="needs">
         <Selector label="Needs first" size="sm" value="" placeholder={free.length ? 'Choose work' : 'Nothing to choose'} onChange={(id: string) => onEdit({ needs: [...item.needs, id] })} options={free.map((o) => ({ value: o.id, label: o.title }))} />

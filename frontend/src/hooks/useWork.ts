@@ -1,7 +1,7 @@
 import { open } from '@clarityai/shared/read';
 import { samples } from '@clarityai/shared/samples';
 import type { Item, Project } from '@clarityai/shared/types';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /** A project plus the "what if this is late" delays set on the flowchart. */
 export type Work = Project & { late: Record<string, number> };
@@ -20,15 +20,32 @@ function load(): Work[] {
 
 export function useWork() {
   const [all, setAll] = useState(load);
+  const [past, setPast] = useState<Work[]>([]);
+  const last = useRef({ id: '', at: 0 });
+  /** Remember a project as it was. Typing makes many small edits, so edits within a second count as one. */
+  const remember = (p?: Work) => {
+    const fast = last.current.id === p?.id && Date.now() - last.current.at < 1_000;
+    last.current = { id: p?.id ?? '', at: Date.now() };
+    if (p && !fast) setPast((h) => [...h, p].slice(-30));
+  };
   // Deleting everything also forgets what is in memory, so nothing is saved again before the page reloads.
   useEffect(() => { const wipe = () => setAll(fresh()); addEventListener('clarityai-delete', wipe); return () => removeEventListener('clarityai-delete', wipe); }, []);
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* not allowed here */ } }, [all]);
   return {
     all,
-    update: (id: string, edit: Edit) => setAll((ps) => ps.map((p) => (p.id === id ? edit(p) : p))),
+    update: (id: string, edit: Edit) => { remember(all.find((p) => p.id === id)); setAll((ps) => ps.map((p) => (p.id === id ? edit(p) : p))); },
+    /** Puts a project back to how it was before the last change. */
+    canUndo: (id: string) => past.some((p) => p.id === id),
+    undo: (id: string) => {
+      const n = past.map((p) => p.id).lastIndexOf(id);
+      if (n < 0) return;
+      last.current = { id: '', at: 0 };
+      setAll((ps) => ps.map((p) => (p.id === id ? past[n] : p)));
+      setPast(past.filter((_, k) => k !== n));
+    },
     add: (p: Work) => setAll((ps) => [...ps, p]),
     /** A sample goes back to how it started. A project of your own is deleted. */
-    reset: (id: string) => setAll((ps) => { const s = fresh().find((f) => f.id === id); return s ? ps.map((p) => (p.id === id ? s : p)) : ps.filter((p) => p.id !== id); }),
+    reset: (id: string) => { last.current = { id: '', at: 0 }; if (!id.startsWith('own-')) remember(all.find((p) => p.id === id)); setAll((ps) => { const s = fresh().find((f) => f.id === id); return s ? ps.map((p) => (p.id === id ? s : p)) : ps.filter((p) => p.id !== id); }); },
   };
 }
 

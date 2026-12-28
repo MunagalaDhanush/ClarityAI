@@ -35,10 +35,31 @@ test('findings keep real quotes and drop invented ones', async () => {
   assert.equal(status, 200);
   assert.deepEqual(body, { found: [item], removed: 2 });
 });
-test('answers name the turn they come from', async () => {
+const meeting = [{ title: 'Check-in', date: '2026-01-05', lines }];
+test('the companion keeps only statements with a real quote and known numbers', async () => {
   const embedding = new MockEmbeddingModelV4({ maxEmbeddingsPerCall: 99, doEmbed: async ({ values }) => ({ embeddings: values.map((_, i) => [1, i]), warnings: [] }) });
-  const { body } = await post(using(says({ statements: [{ text: 'On Wednesday.', passage: 2, quote: 'Wednesday it is' }, { text: 'Never.', passage: 1, quote: 'it will never happen' }] }), embedding), '/api/ask', { question: 'When is the list sent?', meetings: [{ title: 'Check-in', date: '2026-01-05', lines }] });
-  assert.deepEqual(body.statements, [{ text: 'On Wednesday.', id: '0-2', quote: 'Wednesday it is' }]);
+  const facts = ['This release takes 9 weeks of 12 and costs $80k of $90k.'];
+  // Sources: 1 and 2 are the turns, 3 is the fact, then the help.
+  const reply = { action: 'plan', next: ['Who asked for it?', 'x'.repeat(200)], statements: [
+    { text: 'On Wednesday.', source: 2, quote: 'Wednesday it is' }, { text: 'Never.', source: 1, quote: 'it will never happen' },
+    { text: 'It takes 9 weeks.', source: 3, quote: 'takes 9 weeks' }, { text: 'It takes 7 weeks.', source: 3, quote: 'takes 9 weeks' }, { text: 'Hm.', source: 99, quote: 'nothing here' },
+  ] };
+  const { body } = await post(using(says(reply), embedding), '/api/assist', { question: 'When is the list sent?', page: 'plan', facts, meetings: meeting });
+  assert.deepEqual(body, { action: 'plan', next: ['Who asked for it?'], removed: 3, statements: [
+    { text: 'On Wednesday.', kind: 'said', id: '0-2', quote: 'Wednesday it is' }, { text: 'It takes 9 weeks.', kind: 'plan', id: '', quote: 'takes 9 weeks' },
+  ] });
+});
+test('the companion also helps when there is no project', async () => {
+  const { status, body } = await post(using(says({ action: 'none', next: [], statements: [{ text: 'Open a sample.', source: 1, quote: 'Open a sample project' }] })), '/api/assist', { question: 'How do I start?' });
+  assert.equal(status, 200);
+  assert.deepEqual(body.statements.map((s: any) => [s.kind, s.id]), [['help', 'start']]);
+});
+test('judgements need a real quote and a known item', async () => {
+  const work = ['a', 'b'].map((id) => ({ id, title: id, size: 'M', team: 'Technology', needs: [], rule: '' }));
+  const good = { id: 'a', priority: 'must', why: 'Agreed', turn: '0-2', quote: 'Wednesday it is', size: 'S', team: 'Operations', needs: ['b', 'a', 'zz'] };
+  const { body } = await post(using(says({ items: [good, good, { ...good, id: 'b', quote: 'made up words' }, { ...good, id: 'zz' }] })), '/api/prioritize', { work, meetings: meeting });
+  assert.equal(body.removed, 3);
+  assert.deepEqual(body.judged, [{ id: 'a', priority: 'must', why: 'Agreed', meeting: 0, line: 2, quote: 'Wednesday it is', size: 'S', team: 'Operations', needs: ['b'] }]);
 });
 test('problems have clear messages', async () => {
   assert.equal((await post(null, '/api/findings', { lines })).status, 503);

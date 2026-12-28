@@ -1,13 +1,22 @@
 import { z } from 'zod';
-import { answer } from './services/answer.js';
+import { assist } from './services/assist.js';
 import { readMeeting } from './services/findings.js';
 import type { Models } from './services/models.js';
+import { prioritize } from './services/prioritize.js';
 
 const MAX_BODY = 400_000;
 const line = z.object({ number: z.number(), speaker: z.string().max(80), text: z.string().max(8_000) });
 const terms = z.record(z.string().max(60), z.string().max(300));
 const findingsBody = z.object({ lines: z.array(line).min(1).max(1_500), terms: terms.default({}) });
-const askBody = z.object({ question: z.string().trim().min(3).max(300), meetings: z.array(z.object({ title: z.string().max(200), date: z.string().max(20), lines: z.array(line).max(1_500) })).max(60) });
+const meetings = z.array(z.object({ title: z.string().max(200), date: z.string().max(20), lines: z.array(line).max(1_500) })).max(60);
+const assistBody = z.object({
+  question: z.string().trim().min(2).max(500), page: z.string().max(20).default(''), facts: z.array(z.string().max(600)).max(220).default([]), meetings: meetings.default([]),
+  history: z.array(z.object({ question: z.string().max(500), answer: z.string().max(2_000) })).max(6).default([]),
+});
+const prioritizeBody = z.object({
+  work: z.array(z.object({ id: z.string().max(60), title: z.string().max(200), size: z.enum(['S', 'M', 'L', 'XL']), team: z.enum(['Technology', 'Compliance', 'Operations']), needs: z.array(z.string().max(60)).max(50), rule: z.string().max(200) })).min(1).max(120),
+  meetings,
+});
 
 class Refused extends Error { constructor(readonly status: number, message: string) { super(message); } }
 
@@ -43,9 +52,13 @@ export function createApp(models: Models | null) {
       const { language } = ai(), body = await read(request, findingsBody);
       return readMeeting(body.lines, body.terms, language).catch((e) => { throw explain(e); });
     },
-    'POST /api/ask': async (request) => {
-      const service = ai(), body = await read(request, askBody);
-      return answer(body.question, body.meetings, service).catch((e) => { throw explain(e); });
+    'POST /api/assist': async (request) => {
+      const service = ai(), body = await read(request, assistBody);
+      return assist(body, service).catch((e) => { throw explain(e); });
+    },
+    'POST /api/prioritize': async (request) => {
+      const { language } = ai(), body = await read(request, prioritizeBody);
+      return prioritize(body.work, body.meetings, language).catch((e) => { throw explain(e); });
     },
   };
   return async (request: Request): Promise<Response> => {

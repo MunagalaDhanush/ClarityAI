@@ -1,11 +1,13 @@
 import type { Found } from '@clarityai/shared/read';
-import type { Hit } from '@clarityai/shared/search';
-import type { Line, Meeting } from '@clarityai/shared/types';
+import type { Judgement } from '@clarityai/shared/arrange';
+import type { Item, Line, Meeting } from '@clarityai/shared/types';
 
 export type Health = { ai: boolean; model: string | null; free: boolean };
 /** Shown next to every AI button when the service may use what it is sent. */
 export const FREE_PLAN = 'On this plan, Google may use what you send to improve its products, and people may read it. Do not send confidential or personal information.';
-export type Answer = { statements: { text: string; id: string; quote: string }[]; hits: Hit[] };
+export type Statement = { text: string; kind: 'said' | 'plan' | 'help'; id: string; quote: string };
+export type Assistance = { statements: Statement[]; action: 'none' | 'overview' | 'meetings' | 'review' | 'plan' | 'todo' | 'add' | 'suggest'; next: string[] };
+export type Question = { question: string; page: string; facts: string[]; meetings: Meeting[]; history: { question: string; answer: string }[] };
 
 /** Without a backend, for example as a static page, the app works with AI switched off. */
 export async function health(): Promise<Health> {
@@ -24,4 +26,5 @@ async function post<T>(path: string, body: object): Promise<T> {
   return data as T;
 }
 export const readWithAI = (lines: Line[], terms: Record<string, string>) => post<{ found: Found[]; removed: number }>('/api/findings', { lines, terms });
-export const askAI = (question: string, meetings: Meeting[]) => post<Answer>('/api/ask', { question, meetings });
+export const assist = (body: Question) => post<Assistance>('/api/assist', body);
+export const judgeWithAI = (work: Item[], meetings: Meeting[]) => post<{ judged: Judgement[]; removed: number }>('/api/prioritize', { work: work.map(({ id, title, size, team, needs, rule }) => ({ id, title, size, team, needs, rule })), meetings });

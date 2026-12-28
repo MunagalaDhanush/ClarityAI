@@ -10,6 +10,9 @@
   --raise: light-dark(0 1px 2px #1a1a170a, 0 1px 2px #00000040);
   --mark-ink: #1a1a17;
   --mark-ink-soft: #1a1a1766;
+  --lift: 0 4px 16px #00000026;
+  /* The companion's figure adds light to black, so its stage has to be pure black. */
+  --stage: #000000;
   --shade: #0f0f0e80;
   --on-ink: #ffffff;
   --mark-strong: light-dark(#d3de2c, #e6f04a);

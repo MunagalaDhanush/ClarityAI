@@ -15,7 +15,7 @@ export function Footer({ onInfo }: { onInfo(id: InfoId): void }) {
           <p>From what was said to what happens next. A planning workspace for business analysts.</p>
           <p className="footer-by">Designed by {OWNER.name}<br /><a href={`mailto:${OWNER.email}?subject=ClarityAI`}>{OWNER.email}</a></p>
         </div>
-        <nav aria-label="Product"><h2>Product</h2><Links ids={['how', 'accuracy', 'accessibility']} onInfo={onInfo} /></nav>
+        <nav aria-label="Product"><h2>Product</h2><Links ids={['how', 'faq', 'accuracy', 'accessibility']} onInfo={onInfo} /></nav>
         <nav aria-label="Legal"><h2>Legal</h2><Links ids={['privacy', 'terms', 'notices']} onInfo={onInfo} /></nav>
         <nav aria-label="Contact"><h2>Contact</h2><ul>
           <li><a href={`mailto:${OWNER.email}?subject=ClarityAI`}>Email</a></li>
@@ -34,7 +34,7 @@ export function FooterLine({ onInfo }: { onInfo(id: InfoId): void }) {
   return (
     <footer className="footer-line">
       <p>© {years()} {OWNER.name}. All rights reserved.</p>
-      <Links ids={['how', 'privacy', 'terms']} onInfo={onInfo} />
+      <Links ids={['faq', 'privacy', 'terms']} onInfo={onInfo} />
       <a href={`mailto:${OWNER.email}?subject=ClarityAI`}>Contact</a>
     </footer>
   );

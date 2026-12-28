@@ -7,6 +7,6 @@ export const OWNER = {
   github: 'https://github.com/munagaladhanush',
   since: 2026,
   updated: 'December 28, 2026',
-  version: '1.0.0',
+  version: '1.1.0',
 };
 export const years = () => { const now = new Date().getFullYear(); return now > OWNER.since ? `${OWNER.since} to ${now}` : String(OWNER.since); };

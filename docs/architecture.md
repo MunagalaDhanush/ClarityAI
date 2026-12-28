@@ -22,19 +22,23 @@ flowchart LR
 | `types.ts` | The shape of projects, meetings and items |
 | `read.ts` | Reads transcripts, suggests findings, explains terms |
 | `plan.ts` | Works out cost, time, rules and fixes |
+| `arrange.ts` | Finds a release that holds the most important work and fits the limits |
+| `context.ts` | Says the state of a project in sentences, and picks questions worth asking |
+| `help.ts` | Questions and answers, used by the FAQ page and the companion |
 | `search.ts` | Keyword search, merged rankings and the quote check |
 | `phrases.ts` | Office phrases and their meanings |
 | `samples/` | One file for each fictional company |
 
 **frontend** holds the project data. It is saved in the visitor's browser and there is no database. Every change goes through `useWork`, and every number on screen is worked out again from that data.
 
-**backend** has three routes and keeps nothing.
+**backend** has four routes and keeps nothing.
 
 | Route | Job |
 | --- | --- |
 | `GET /api/health` | Says whether AI is set up |
 | `POST /api/findings` | Reads one meeting with a language model |
-| `POST /api/ask` | Answers a question from the project's meetings (retrieval-augmented generation) |
+| `POST /api/assist` | The companion. Answers from the project's meetings, plan and help (retrieval-augmented generation) |
+| `POST /api/prioritize` | Judges how important each piece of work is |
 
 ## How AI answers stay tied to the meetings
 
@@ -44,6 +48,19 @@ flowchart LR
 4. A person reviews what is left.
 
 This stops invented quotes. It does not prove that the model understood the quote, which is why step 4 exists.
+
+## The companion
+
+1. The planning engine writes the state of the project as sentences, such as "This release takes 10.7 weeks of 12". The model reads numbers and never works them out.
+2. Search by keyword and by meaning picks the lines from the meetings. The help entries are added.
+3. The model answers in short statements. Each one names a source and quotes it.
+4. Code removes a statement if the quote is not in the source, or if it has a number that no cited source has.
+
+Without AI, or when the AI fails, the companion shows the closest matches from the same sources.
+
+## Suggest a plan
+
+The work is split. The model (or a few simple rules without AI) judges importance, with a quote. The planning engine then builds the release: most important work first, together with what it needs and the rules that protect it, as long as everything fits. A priority that a person set always wins. Nothing changes until the user picks the changes.
 
 ## Choices worth knowing
 

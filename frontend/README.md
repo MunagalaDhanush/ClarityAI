@@ -10,7 +10,7 @@ src/
 ├── components/     Parts used by more than one page, plus the logo and theme button
 ├── hooks/          Project data (useWork), dragging (useDrag), light and dark (useTheme)
 ├── lib/            Calls to the backend, names shown on screen, copy and export
-├── styles/         base (colors, logo), shell (frame), pages, plan, footer
+├── styles/         base (colors, logo), shell (frame), pages, plan, footer, companion
 └── vendor/         Code by other people, unchanged except for the figure drawing
 ```
 

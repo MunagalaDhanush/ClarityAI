@@ -2,9 +2,11 @@ import { Button } from '@astryxdesign/core/Button';
 import { plan } from '@clarityai/shared/plan';
 import type { Item } from '@clarityai/shared/types';
 import { useCallback, useEffect, useState } from 'react';
+import { Companion } from './components/Companion';
 import { ConfirmButton } from './components/ConfirmButton';
 import { DropZone } from './components/DropZone';
 import { FooterLine } from './components/Footer';
+import { ICONS } from './components/icons';
 import { Palette } from './components/Palette';
 import { Sidebar, type Step } from './components/Sidebar';
 import { ThemeToggle } from './components/ThemeToggle';
@@ -27,7 +29,7 @@ export type Page = (typeof PAGES)[number] | 'add';
 const TITLES: Record<Page, string> = { overview: 'Overview', meetings: 'Meetings', review: 'Review', plan: 'Plan', todo: 'To do', add: 'Add a meeting' };
 
 export function App({ theme, onTheme }: { theme: Theme; onTheme(): void }) {
-  const { all, update, add, reset } = useWork();
+  const { all, update, add, reset, undo, canUndo } = useWork();
   const [at, setAt] = useState<string | null>(null);
   const [page, setPage] = useState<Page>('overview');
   const [view, setView] = useState<PlanView>('board');
@@ -35,6 +37,8 @@ export function App({ theme, onTheme }: { theme: Theme; onTheme(): void }) {
   const [picked, setPicked] = useState<Item | null>(null);
   const [dropped, setDropped] = useState<File | null>(null);
   const [searching, setSearching] = useState(false);
+  const [talk, setTalk] = useState<{ first: string } | null>(null);
+  const [suggesting, setSuggesting] = useState(false);
   const [info, setInfo] = useState<InfoId | null>(null);
   const [health, setHealth] = useState<Health>({ ai: false, model: null, free: false });
   const project = all.find((p) => p.id === at);
@@ -54,29 +58,38 @@ export function App({ theme, onTheme }: { theme: Theme; onTheme(): void }) {
     try { history.replaceState(null, '', info ? `#info/${info}` : project ? `#${project.id}/${page}${page === 'plan' ? `/${view}` : ''}` : location.pathname + location.search); } catch { /* some embeds forbid this */ }
   }, [project?.id, page, view, info]);
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && project) { e.preventDefault(); setSearching(true); } };
+    const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && project) { e.preventDefault(); setSearching(true); }
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && project && !/^(INPUT|TEXTAREA)$/.test((e.target as HTMLElement).tagName)) { e.preventDefault(); undo(project.id); }
+    };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
-  }, [project?.id]);
+  });
 
-  const go = (next: Page) => { setPage(next); setFocus(null); setPicked(null); if (next !== 'add') setDropped(null); setSearching(false); scrollTo(0, 0); };
+  const go = (next: Page) => { setPage(next); setFocus(null); setSuggesting(false); setPicked(null); if (next !== 'add') setDropped(null); setSearching(false); scrollTo(0, 0); };
   const enter = (id: string, next: Page = 'overview') => { setAt(id); go(next); };
   const take = useCallback((file: File) => { setDropped(file); setPage('add'); }, []);
+
+  /** The companion is there on every page. Moving to another project starts that project's own conversation. */
+  const companion = (on: Work | null) => (talk
+    ? <Companion key={on?.id ?? 'home'} project={on} page={on && !info ? page : 'home'} health={health} first={talk.first} onClose={() => setTalk(null)} onPage={(p) => { setInfo(null); go(p); }} onSuggest={() => { setInfo(null); go('plan'); setView('board'); setSuggesting(true); }} onLine={(at) => { setInfo(null); setPage('meetings'); setFocus({ ...at }); }} />
+    : <button type="button" className="call" onClick={() => setTalk({ first: '' })}><ICONS.ask />Ask</button>);
 
   if (info) return (
     <div className="app">
       <div className="corner">{toggle}</div>
       <InfoPage id={info} back={project ? `Back to ${project.name}` : 'Back to projects'} onBack={() => setInfo(null)} onHome={() => { setInfo(null); setAt(null); }} onInfo={setInfo} />
+      {companion(project ?? null)}
     </div>
   );
   if (!project) return (
     <div className="app">
       <div className="corner">{toggle}</div>
-      <Home projects={all} onInfo={setInfo} onOpen={enter} onCreate={(name) => {
+      <Home projects={all} onRestore={(p) => { add(p); enter(p.id); }} onInfo={setInfo} onOpen={enter} onCreate={(name) => {
         const id = `own-${Date.now()}`;
         add({ id, name, company: 'Your project', industry: '', limits: { budget: 100, weeks: 12, rate: 4, people: { Technology: 2, Compliance: 1, Operations: 1 } }, meetings: [], items: [], changes: [], terms: {}, late: {} });
         enter(id);
       }} />
+      {companion(null)}
     </div>
   );
 
@@ -96,12 +109,13 @@ export function App({ theme, onTheme }: { theme: Theme; onTheme(): void }) {
   ];
   const own = project.id.startsWith('own-');
   return (
-    <div className="app shell">
+    <div className="app shell" data-talking={!!talk}>
       <a className="skip" href="#content" onClick={(e) => { e.preventDefault(); const c = document.getElementById('content'); c?.setAttribute('tabindex', '-1'); c?.focus(); }}>Skip to content</a>
       <Sidebar projects={all} project={project} page={page} steps={steps} onHome={() => setAt(null)} onProject={(id) => enter(id)} onPage={go} onSearch={() => setSearching(true)} />
       <div className="main">
         <header className="top">
           <div><h1>{TITLES[page]}</h1><p className="meta">{project.name}, {project.company}</p></div>
+          {canUndo(project.id) && <Button label="Undo" size="sm" variant="ghost" onClick={() => undo(project.id)} />}
           <span className="wide"><ConfirmButton key={project.id} label={own ? 'Delete project' : 'Reset sample'} ask={own ? 'Delete it for good?' : 'Lose your changes?'} onConfirm={() => { if (own) setAt(null); reset(project.id); setPicked(null); }} /></span>
           {page !== 'add' && <Button label="Add a meeting" variant="primary" onClick={() => go('add')} />}
           {toggle}
@@ -110,13 +124,14 @@ export function App({ theme, onTheme }: { theme: Theme; onTheme(): void }) {
           {page === 'overview' && <Overview project={project} onPage={go} onPick={pick} />}
           {page === 'meetings' && <Meetings project={project} change={change} focus={focus} onAdd={() => go('add')} />}
           {page === 'review' && <Review project={project} change={change} show={show} onAdd={() => go('add')} />}
-          {page === 'plan' && <PlanPage project={project} change={change} show={show} view={view} onView={(v) => { setView(v); setPicked(null); }} focus={picked} onPick={pick} />}
+          {page === 'plan' && <PlanPage project={project} change={change} show={show} view={view} onView={(v) => { setView(v); setPicked(null); }} focus={picked} onPick={pick} health={health} suggesting={suggesting} onSuggesting={setSuggesting} />}
           {page === 'todo' && <Todo project={project} change={change} show={show} />}
           {page === 'add' && <AddMeeting project={project} health={health} dropped={dropped} onCancel={() => go('overview')} onDone={(edit: (p: Work) => Work) => { change(edit); go('review'); }} />}
         </main>
         <FooterLine onInfo={setInfo} />
       </div>
-      {searching && <Palette project={project} ai={health.ai} free={health.free} pages={steps.map((s) => ({ name: s.name, go: () => go(s.page) })).concat({ name: 'Add a meeting', go: () => go('add') })} onLine={(f) => { setSearching(false); show(f); }} onClose={() => setSearching(false)} />}
+      {searching && <Palette project={project} onAsk={(q) => { setSearching(false); setTalk({ first: q }); }} pages={steps.map((s) => ({ name: s.name, go: () => go(s.page) })).concat({ name: 'Add a meeting', go: () => go('add') })} onLine={(f) => { setSearching(false); show(f); }} onClose={() => setSearching(false)} />}
+      {companion(project)}
       {page !== 'add' && <DropZone name={project.name} onFile={take} />}
     </div>
   );

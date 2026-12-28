@@ -9,7 +9,10 @@ src/
 └── services/
     ├── models.ts        Picks the AI service from the environment
     ├── findings.ts      Reads a meeting. The prompt is here
-    └── answer.ts        Answers questions from meeting passages. The prompt is here
+    ├── assist.ts        The companion: finds sources, asks the model, checks the answer. The prompt is here
+    ├── passages.ts      Picks the lines from the meetings that fit a question
+    ├── prioritize.ts    Judges how important work is. The prompt is here
+    └── limit.ts         Limits requests for each visitor
 scripts/evaluate.ts      Scores findings against the answer key
 tests/                   Uses stand-in models, so no key is needed
 ```

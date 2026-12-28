@@ -46,7 +46,10 @@ clarityai/
 - **Meetings** explains industry terms and office phrases, and shows who spoke and what changed.
 - **Review** shows the words behind each finding. Nothing enters the plan until a person accepts it.
 - **Plan** has a drag-and-drop board, a team timeline and a flowchart with a "what if it takes longer" slider.
+- **Suggest a plan** judges what matters most and finds a release that fits the limits. Every change has a reason and a tick box.
+- **Companion** answers questions on every page from the meetings, the plan and the help, and shows the source each time. It cannot change anything.
 - **To do** lists promises, open questions and risks, each linked to where it was said.
+- **Share and save** makes a status update, an agenda, follow-ups, a requirements document, a table and a backup file.
 - **Search** opens with Ctrl K, or Command K on a Mac. A transcript can be dropped anywhere on the page.
 
 ![The board while a card is being dragged. A message says that the move costs $51k more and takes 3 weeks longer](docs/images/drag.png)

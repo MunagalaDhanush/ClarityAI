@@ -11,7 +11,7 @@ import { useDrag } from '../../hooks/useDrag';
 import { editItem, type PageProps } from '../../hooks/useWork';
 import { copy } from '../../lib/copy';
 import { summaryText, tableText } from '../../lib/export';
-import { RELEASES, releaseName as nameOf, SIZES, speaker, when } from '../../lib/names';
+import { PRIORITIES, RELEASES, releaseName as nameOf, SIZES, speaker, when } from '../../lib/names';
 import { Details, Moves } from './CardDetails';
 
 /** Three columns of work. Dragging a card shows what the move would do before it is dropped. */
@@ -20,16 +20,18 @@ export function Board({ project, change, show, focus }: PageProps & { focus: Ite
   const now = useMemo(() => plan(items, limits, late), [items, limits, late]);
   const [open, setOpen] = useState<string | null>(focus?.id ?? null);
   const [over, setOver] = useState<{ id: string; to: Release } | null>(null);
-  const [last, setLast] = useState<{ text: string; id: string; from: Release } | null>(null);
+  const [last, setLast] = useState<{ text: string; id: string; to: Release } | null>(null);
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState('');
   const [copied, setCopied] = useState('');
+  /** The message about a move goes away once that move is undone. */
+  const told = last && items.find((i) => i.id === last.id)?.release === last.to ? last.text : '';
   const work = items.filter((i) => i.kind === 'requirement' && i.status === 'accepted');
   const find = (id: string) => items.find((i) => i.id === id)!;
 
   const drop = (id: string, to: Release) => {
     if (find(id).release === to) return;
-    setLast({ text: `Moved “${find(id).title}” to ${nameOf(to).toLowerCase()}. ${effect(items, limits, id, to, late).text}`, id, from: find(id).release });
+    setLast({ text: `Moved “${find(id).title}” to ${nameOf(to).toLowerCase()}. ${effect(items, limits, id, to, late).text}`, id, to });
     change((p) => ({ ...p, items: move(p.items, id, to) }));
   };
   const { ghost, start } = useDrag((id, to) => setOver(to && find(id).release !== to ? { id, to } : null), drop);
@@ -64,8 +66,7 @@ export function Board({ project, change, show, focus }: PageProps & { focus: Ite
                 <p className="bad">{now.problems.map((p) => p.text).join('. ')}.</p>
                 {ideas.length > 0 && <div className="ideas"><span className="meta">Ways to fix it</span>{ideas.map((f) => <Button key={f.id} label={f.label} size="sm" onClick={() => drop(f.id, f.to)} />)}</div>}
               </>
-            ) : <p>{last ? last.text : 'This release fits the budget, the deadline and the rules. Drag a card to see what a change would do.'}</p>}
-          {!preview && last && <Button label="Undo" size="sm" variant="ghost" onClick={() => { change((p) => ({ ...p, items: move(p.items, last.id, last.from) })); setLast(null); }} />}
+            ) : <p>{told || 'This release fits the budget, the deadline and the rules. Drag a card to see what a change would do.'}</p>}
         </div>
       </section>
 
@@ -83,7 +84,7 @@ export function Board({ project, change, show, focus }: PageProps & { focus: Ite
                       <div className="card-top">
                         <button type="button" className="card-head" aria-expanded={wide} onClick={() => setOpen(wide ? null : i.id)}>
                           <span className="card-title">{i.title}</span>
-                          <span className="meta">{[SIZES[i.size], i.team, `$${cost(i, limits)}k`].join(', ')}{slot && `, ${when(slot)}`}</span>
+                          <span className="meta">{[i.priority && PRIORITIES[i.priority], SIZES[i.size], i.team, `$${cost(i, limits)}k`].filter(Boolean).join(', ')}{slot && `, ${when(slot)}`}</span>
                           {i.rule && <span className="meta">Rule: {i.rule}</span>}
                         </button>
                         <span className="grip" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M6 4h.01M6 8h.01M6 12h.01M10 4h.01M10 8h.01M10 12h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></span>

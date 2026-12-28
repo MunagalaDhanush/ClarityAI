@@ -28,6 +28,10 @@ A rule such as HIPAA counts as covered when the work that meets it is in the rel
 
 When a release breaks a limit, the app tries moving each item, works out the whole plan again each time, and offers up to three moves that help most. It never offers a move that uncovers a rule or leaves work without something it needs.
 
+## Suggested plans
+
+"Suggest a plan" goes through the work from most to least important and adds each item if the release still fits. This is quick and easy to explain, but it does not try every combination, so a better mix can exist. A plan that already fits and is worth as much is left alone.
+
 ## What this leaves out
 
 Real teams overlap work, lose time when they switch and take holidays. More people do not always make work faster. Treat the dates as a guide for a conversation, not a promise.

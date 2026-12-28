@@ -10,6 +10,7 @@ for (const [path, info] of Object.entries(lock)) {
   rows.push({ name: pkg.name, version: pkg.version, license: typeof pkg.license === 'string' ? pkg.license : 'See text', text: file ? readFileSync(`${path}/${file}`, 'utf8').trim() : '' });
 }
 rows.push({ name: 'Hairline', version: 'copy in frontend/src/vendor/hairline', license: 'MIT', text: readFileSync('frontend/src/vendor/hairline/LICENSE', 'utf8').trim() });
+rows.push({ name: 'Particle Agent', version: 'copy in frontend/src/vendor/particle-agent', license: 'MIT', text: readFileSync('frontend/src/vendor/particle-agent/LICENSE', 'utf8').trim() });
 rows.sort((a, b) => a.name.localeCompare(b.name));
 // Packages often share one license text, so each text appears once.
 const groups = new Map();

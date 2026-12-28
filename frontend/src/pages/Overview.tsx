@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import type { Page } from '../App';
 import { Journey } from '../components/Journey';
 import { Meters } from '../components/Meters';
+import { ShareSave } from '../components/ShareSave';
 import { Timeline } from '../components/Timeline';
 import type { Work } from '../hooks/useWork';
 import { day, plural, workOf } from '../lib/names';
@@ -51,6 +52,7 @@ export function Overview({ project, onPage, onPick }: { project: Work; onPage(p:
       {project.items.length > 0 && <section className="panel wide-panel"><header><h2>Where everything went</h2><p className="meta">Choose a part to open it</p></header><Journey project={project} onOpen={onPage} /></section>}
       {now.weeks > 0 && <section className="panel wide-panel"><header><h2>Who works on what, and when</h2><p className="meta">Weeks from the start. Marked work decides the finish date</p></header><Timeline items={work} plan={now} limits={project.limits} onPick={onPick} /></section>}
       {project.changes.length > 0 && <section className="panel wide-panel changes"><h2>What changed between meetings</h2>{project.changes.map((c) => <div key={c.topic}><h3>{c.topic}</h3><ol>{c.steps.map((s, n) => <li key={n}><span>{s.text}</span><span className="meta">{day(project.meetings[s.at[0]].date)}</span></li>)}</ol></div>)}</section>}
+      {project.meetings.length > 0 && <ShareSave project={project} plan={now} />}
     </div>
   );
 }

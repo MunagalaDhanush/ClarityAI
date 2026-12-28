@@ -3,10 +3,12 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { plan, weeksText } from '@clarityai/shared/plan';
 import type { Team } from '@clarityai/shared/types';
 import { useState } from 'react';
+import { Faq } from '../components/Faq';
 import { Footer } from '../components/Footer';
 import { Galley } from '../components/Galley';
 import { Logo } from '../components/Logo';
 import type { Work } from '../hooks/useWork';
+import { readBackup } from '../lib/backup';
 import type { InfoId } from './info/pages';
 
 /** A project's plan drawn very small: one row for each team. */
@@ -21,8 +23,14 @@ function Preview({ project }: { project: Work }) {
   );
 }
 
-export function Home({ projects, onOpen, onCreate, onInfo }: { projects: Work[]; onInfo(id: InfoId): void; onOpen(id: string): void; onCreate(name: string): void }) {
+export function Home({ projects, onOpen, onCreate, onInfo, onRestore }: { onRestore(p: Work): void; projects: Work[]; onInfo(id: InfoId): void; onOpen(id: string): void; onCreate(name: string): void }) {
   const [name, setName] = useState('');
+  const [bad, setBad] = useState('');
+  async function open(file?: File) {
+    if (!file) return;
+    const saved = file.size < 20_000_000 ? readBackup(await file.text()) : null;
+    if (saved) onRestore(saved); else setBad('This is not a ClarityAI copy. Choose the .json file that “Save a copy” made.');
+  }
   return (
     <>
     <main className="home" id="content">
@@ -51,7 +59,9 @@ export function Home({ projects, onOpen, onCreate, onInfo }: { projects: Work[];
             );
           })}
         </ul>
+        <p className="restore"><label className="link"><input type="file" accept=".json,application/json" onChange={(e) => { setBad(''); void open(e.target.files?.[0]); e.target.value = ''; }} />Open a saved copy</label>{bad && <span className="bad" role="alert">{bad}</span>}</p>
       </section>
+      <section className="home-faq"><h2>Common questions</h2><div><Faq ids={['start', 'files', 'ai', 'privacy', 'trust', 'backup']} /><button type="button" className="link" onClick={() => onInfo('faq')}>See all questions</button></div></section>
     </main>
     <Footer onInfo={onInfo} />
     </>

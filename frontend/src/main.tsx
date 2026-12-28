@@ -11,6 +11,7 @@ import './styles/shell.css';
 import './styles/pages.css';
 import './styles/plan.css';
 import './styles/footer.css';
+import './styles/companion.css';
 import { theme as clarity } from './styles/theme';
 
 function Root() {

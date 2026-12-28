@@ -21,7 +21,7 @@ test('the public API refuses other sites and too many requests', async () => {
     assert.equal((await fetch(`${site}/api/health`)).status, 200);
     assert.equal(await post(), 403);
     assert.equal(await post('https://example.com'), 403);
-    for (let i = 0; i < 10; i++) assert.notEqual(await post(site), 429);
+    for (let i = 0; i < 30; i++) assert.notEqual(await post(site), 429);
     assert.equal(await post(site), 429);
   } finally { server.close(); }
 });

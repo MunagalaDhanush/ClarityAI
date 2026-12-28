@@ -2,18 +2,16 @@ import { Button } from '@astryxdesign/core/Button';
 import { keywordSearch, turnsOf } from '@clarityai/shared/search';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Work } from '../hooks/useWork';
-import { askAI, FREE_PLAN, type Answer } from '../lib/api';
 import { day, KINDS } from '../lib/names';
 import type { Focus } from '../pages/Meetings';
 
 type Row = { key: string; group: string; title: string; note: string; run(): void };
 
-/** Search pages, findings and everything that was said. With AI it also answers questions. */
-export function Palette({ project, ai, free, pages, onLine, onClose }: { project: Work; ai: boolean; free: boolean; pages: { name: string; go(): void }[]; onLine(at: Focus): void; onClose(): void }) {
+/** Search pages, findings and everything that was said. A question can go on to the companion. */
+export function Palette({ project, pages, onLine, onAsk, onClose }: { project: Work; onAsk(question: string): void; pages: { name: string; go(): void }[]; onLine(at: Focus): void; onClose(): void }) {
   const box = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState('');
   const [at, setAt] = useState(0);
-  const [answer, setAnswer] = useState<Answer | 'busy' | { error: string } | null>(null);
   useEffect(() => { box.current?.showModal(); }, []);
   const turns = useMemo(() => turnsOf(project.meetings), [project.meetings]);
   const search = useMemo(() => keywordSearch(turns), [turns]);
@@ -31,26 +29,16 @@ export function Palette({ project, ai, free, pages, onLine, onClose }: { project
   }, [text, project]);
   const pick = Math.min(at, Math.max(0, rows.length - 1));
   useEffect(() => { box.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' }); }, [pick]);
-  async function ask() {
-    setAnswer('busy');
-    try { setAnswer(await askAI(text.trim(), project.meetings)); } catch (e) { setAnswer({ error: e instanceof Error ? e.message : 'Try again.' }); }
-  }
   return (
     <dialog ref={box} className="palette" aria-label="Search" onClose={onClose} onClick={(e) => { if (e.target === box.current) box.current?.close(); }}>
       <div className="palette-in">
         <input autoFocus type="text" value={text} aria-label="Search this project" placeholder="Search pages, findings and what was said" maxLength={200} role="combobox" aria-expanded="true" aria-controls="palette-rows" aria-activedescendant={rows[pick] && `row-${pick}`}
-          onChange={(e) => { setText(e.target.value); setAt(0); setAnswer(null); }}
+          onChange={(e) => { setText(e.target.value); setAt(0); }}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setAt((pick + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % Math.max(1, rows.length)); }
             if (e.key === 'Enter') { e.preventDefault(); rows[pick]?.run(); }
           }} />
-        {ai && text.trim().length > 2 && !answer && <div className="palette-ask"><Button label="Answer with AI" size="sm" variant="primary" onClick={() => void ask()} /><span className="meta">Sends this project’s transcripts to the AI service.{free && ` ${FREE_PLAN}`}</span></div>}
-        {answer === 'busy' && <p className="palette-note" role="status">Reading the meetings</p>}
-        {answer && answer !== 'busy' && ('error' in answer ? <p className="palette-note bad" role="alert">{answer.error}</p> : (
-          <div className="palette-answer" role="status">
-            {answer.statements.length ? answer.statements.map((s) => <div key={s.id + s.quote}><p>{s.text}</p><button type="button" className="link" onClick={() => open(s.id)}><q>{s.quote}</q> {turn(s.id).speaker}, {day(turn(s.id).date)}</button></div>) : <p>The meetings do not answer this.</p>}
-          </div>
-        ))}
+        {text.trim().length > 2 && <div className="palette-ask"><Button label="Ask the companion" size="sm" onClick={() => onAsk(text.trim())} /></div>}
         <ul id="palette-rows" role="listbox" aria-label="Results">
           {rows.map((r, n) => (
             <li key={r.group + r.key} role="presentation">

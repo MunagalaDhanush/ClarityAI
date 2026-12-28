@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { apply, arrange, judgeByWords } from '../src/arrange.js';
+import { facts, questionsFor } from '../src/context.js';
+import { HELP } from '../src/help.js';
 import { samples } from '../src/samples/index.js';
 import { after, effect, EFFORT, fixes, move, plan } from '../src/plan.js';
 import { explain, open, parse, suggest, unknown } from '../src/read.js';
@@ -78,4 +81,33 @@ test('signal phrases find 64 of 66 items in the samples, with 9 extra', () => {
     expected += want.size; said += got.length; found += got.filter((g) => want.has(g)).length;
   });
   assert.deepEqual({ found, expected, extra: said - found }, { found: 64, expected: 66, extra: 9 });
+});
+
+test('a suggested plan always fits, and the user can take only a part of it', () => {
+  for (const p of projects) for (const budget of [p.limits.budget, 120, 60, 25]) for (const weeks of [p.limits.weeks, 6]) {
+    const limits = { ...p.limits, budget, weeks }, r = arrange(p.items, limits, judgeByWords(p.items, p.meetings));
+    assert.ok(r.after.cost <= budget && r.after.weeks <= weeks + 1e-9, `${p.id} ${budget} ${weeks}`);
+    assert.ok(!r.after.problems.some((x) => x.kind === 'needs'));
+    assert.deepEqual(apply(p.items, []), p.items);
+  }
+});
+test('a plan that already fits is left alone', () => {
+  for (const p of projects) assert.ok(!arrange(p.items, p.limits, judgeByWords(p.items, p.meetings)).changes.some((c) => c.patch.release === 'next' || c.patch.release === 'later'), p.id);
+});
+test('a priority set by a person wins, and needs never form a loop', () => {
+  const p = projects[0], work = p.items.filter((i) => i.kind === 'requirement' && i.status === 'accepted'), [a, b] = work.filter((i) => !i.rule);
+  const judged = work.map((i) => ({ id: i.id, priority: 'must' as const, why: '', meeting: 0, line: 1, quote: '', needs: i.id === a.id ? [b.id] : i.id === b.id ? [a.id] : [] }));
+  const r = arrange(p.items.map((i) => (i.id === a.id ? { ...i, priority: 'could' as const } : i)), { ...p.limits, budget: 40 }, judged);
+  assert.ok(!r.changes.some((c) => c.id === a.id && c.patch.priority));
+  const now = apply(p.items, r.changes), needs = (id: string) => now.find((i) => i.id === id)!.needs;
+  assert.ok(!(needs(a.id).includes(b.id) && needs(b.id).includes(a.id)));
+});
+test('every page has questions, and the facts match the engine', () => {
+  for (const p of projects) {
+    const w = { ...p, late: {} }, now = plan(p.items, p.limits);
+    assert.ok(facts(w)[0].includes(`$${now.cost}k`));
+    for (const page of ['overview', 'meetings', 'review', 'plan', 'todo', 'add'] as const) { const q = questionsFor(w, page); assert.ok(q.length >= 2 && q.length <= 4, page); assert.ok(q.every((x) => x.length <= 500)); }
+  }
+  assert.ok(questionsFor(null, 'home').length >= 3);
+  assert.equal(new Set(HELP.map((h) => h.id)).size, HELP.length);
 });

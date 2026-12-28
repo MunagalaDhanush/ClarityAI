@@ -7,7 +7,7 @@ const service = models();
 const app = createApp(service), withoutAI = createApp(null);
 /** Google's terms do not allow its free plan in apps offered in the European Economic Area, Switzerland and the UK. */
 const NOT_FREE = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO CH GB'.split(' '));
-const allow = limiter(10, 10 * 60_000);
+const allow = limiter(30, 10 * 60_000);
 const refuse = (res: ServerResponse, status: number, error: string) => void res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify({ error }));
 
 /** The API on Vercel. Anyone can reach it, so AI requests must come from this site and are limited for each visitor. */

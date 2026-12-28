@@ -24,7 +24,7 @@ export function Sidebar({ projects, project, page, steps, onHome, onProject, onP
           );
         })}
       </nav>
-      <button type="button" className="search" onClick={onSearch}><ICONS.search /><span>Search</span><kbd>Ctrl K</kbd></button>
+      <button type="button" className="search" aria-label="Search" onClick={onSearch}><ICONS.search /><span>Search</span><kbd>Ctrl K</kbd></button>
     </aside>
   );
 }
