@@ -54,6 +54,8 @@ clarityai/
 
 ![The board while a card is being dragged. A message says that the move costs $51k more and takes 3 weeks longer](docs/images/drag.png)
 
+![The companion beside the plan, with an answer from the plan](docs/images/companion.png)
+
 ## Turn on AI
 
 The app works without AI. It then finds items from signal phrases such as "we need", and misses a lot of what people say indirectly.

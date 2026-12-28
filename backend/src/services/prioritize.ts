@@ -32,7 +32,7 @@ export async function prioritize(work: ToJudge[], meetings: Meeting[], model: La
     const text = meetings[meeting]?.lines.find((l) => l.number === line)?.text ?? '';
     if (!item || seen.has(j.id) || !isQuoted(j.quote, text, 4)) return [];
     seen.add(j.id);
-    return [{ ...j, why: why.slice(0, 200), meeting, line, needs: needs.filter((n) => n !== j.id && work.some((w) => w.id === n)) }];
+    return [{ ...j, why: why.trim().replace(/[.]+$/, '').slice(0, 200), meeting, line, needs: needs.filter((n) => n !== j.id && work.some((w) => w.id === n)) }];
   });
   return { judged, removed: output.items.length - judged.length };
 }
